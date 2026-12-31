@@ -10,7 +10,6 @@ from rules import *
 
 rules.TONE.update(purple=('#E9DBFF', '#5B21A6'), orange=('#FFDDBD', '#8A3B00'))
 CHARS = ASCII + ['’', '“', '”']
-ANYTHING = ''.join(CHARS)
 
 VAGUE = '''better|nicer|nice|cool|cooler|prettier|sleek|modern|good|awesome|stuff|things|something|somehow|some way|some kind of|some sort of|etc|and so on|and stuff|or something|or whatever|whatever|a few|several|a couple|a bit|a lot of
 as needed|if needed|if necessary|as appropriate|appropriate|appropriately|properly|nicely|user-friendly|user friendly|high quality|high-quality|best practices|robust|intuitive|engaging|interesting|asap|soon|reasonable|improve|optimize|optimise|enhance
@@ -45,9 +44,17 @@ FIGHTS = [
 FILLER = "please|pls|plz|thanks|thank you|thanks in advance|could you|can you|would you mind|i want you to|i would like you to|i'd like you to|i need you to|take a deep breath|act as a world-class expert|world-class|you are a world-class expert|just|basically|actually|very|really|if you can|if possible".split('|')
 
 
+ENGLISH = dict(
+    vague=VAGUE, not_vague=NOT_VAGUE, filler=FILLER, fights=FIGHTS, no=NO, not_a=[('not ', '')],
+    either=[('too ', ''), ('or ', ''), ('', ' or ')],  # "formal or informal?" is a question, not a contradiction
+    missing=MISSING, missing_start=MISSING_START, not_missing=[('i ', ''), ('to ', '')], context=CONTEXT, context_marks=[':', '"', '`', '://', '@'])
+
+
 class Prompt(Marker):
+    chars, word = CHARS, ALNUM_  # what the font can highlight, and what counts as part of a word
+
     def __init__(self, family='Prompt Lint', mono=False):
-        keep, rules.ASCII = rules.ASCII, CHARS  # phones and Macs type curly quotes
+        keep, rules.ASCII = rules.ASCII, self.chars  # phones and Macs type curly quotes
         super().__init__(family, ['red', 'orange', 'purple', 'grey'], mono); rules.ASCII = keep
         self.markers, self.i = set(), 0
 
@@ -56,14 +63,15 @@ class Prompt(Marker):
 
     def sets(self, phrase): return [{"'": "'’", '"': '"“”'}.get(c, c.lower() + c.upper() if c.isalpha() else c) for c in phrase]
 
-    def drop(self, phrases, flag, unless=(), left=ALNUM_, right=ALNUM_):
+    def drop(self, phrases, flag, unless=(), left=None, right=None):
         """Put an invisible flag after the first letter of each phrase."""
+        left, right = (self.word if x is None else x for x in (left, right))
         self.i += 1; n = f'd{self.i}'; firsts = dict.fromkeys(self.g(c) for p in phrases for c in self.sets(p)[0]); out = []
         for p in sorted(phrases, key=len, reverse=True):
             s = self.sets(p); core = lambda act: ' '.join([cls(self.g(c) for c in s[0]) + "'" + act] + [self.any(x) for x in s[1:]]); ig = []
             if left: ig.append(f'{self.any(left)} {core("")}')
             if right: ig.append(f'{core("")} {self.any(right)}')
-            for pre, post in unless: ig.append(' '.join([self.any(x) for x in self.sets(pre)] + [core('')] + [self.any(x) for x in self.sets(post)]))
+            for pre, post in unless: ig.append(' '.join([self.any(x) for x in self.sets(pre)] + [core('')] + [self.any(x) for x in (self.sets(post) if isinstance(post, str) else post)]))
             # one lookup per phrase, so an exception for one phrase cannot hide another
             self.i += 1; out.append(f'lookup d{self.i} {{\n lookupflag IgnoreMarks;\n' + (f" ignore sub {', '.join(ig)};\n" if ig else '') + f' sub {core(f" lookup {n}")};\n}} d{self.i};\n')
         self.fea += f'lookup {n} {{ #sub\n' + ''.join(f' sub {g} by {g} {flag};\n' for g in firsts) + f'}} {n};\n' + ''.join(out)
@@ -85,25 +93,25 @@ class Prompt(Marker):
         self.i += 1; self.fea += f'lookup p{self.i} {{\n lookupflag IgnoreMarks;\n' + ''.join(rows) + f'}} p{self.i};\n'
 
 
-def prompt():
-    F = Prompt()
-    for k, (a, b) in enumerate(FIGHTS):
+def prompt(F=None, W=ENGLISH):
+    """F: the font to fill. W: the word lists of one language."""
+    F = F or Prompt(); word = F.word
+    for k, (a, b) in enumerate(W['fights']):
         a, b = a.split('|'), b.split('|'); A, B, on = F.flag(f'fa{k}'), F.flag(f'fb{k}'), F.flag(f'on{k}')
-        either = [('too ', ''), ('or ', ''), ('', ' or ')]  # "formal or informal?" is a question, not a contradiction
-        F.drop(a, A, unless=[('not ', '')] + either, left=ALNUM_ + '-'); F.drop(b, B, unless=NO + either, left=ALNUM_ + '-')
+        F.drop(a, A, unless=W['not_a'] + W['either'], left=word + '-'); F.drop(b, B, unless=W['no'] + W['either'], left=word + '-')
         # neighbouring opposites light up, then the light spreads to every other flag of the same pair
         F.between([A, B, on], f" sub {A}' {B} by {on};\n sub {B}' {A} by {on};\n")
         F.between([A, B, on], f" sub {on} [{A} {B}]' by {on};\n"); F.between([A, B, on], f" rsub [{A} {B}]' {on} by {on};\n")
         F.paint(a + b, on, 'red')
     Q, off, E = F.flag('ask'), F.flag('answered'), F.flag('context')
-    F.drop(MISSING, Q, unless=[('i ', ''), ('to ', '')]); F.drop(MISSING_START, Q, left=ANYTHING)
-    F.drop([':', '"', '`', '://', '@'], E, left='', right=''); F.drop(CONTEXT, E); F.drop(['.' + x for x in FILES], E, left='')
+    F.drop(W['missing'], Q, unless=W['not_missing']); F.drop(W['missing_start'], Q, left=''.join(F.chars))
+    F.drop(W['context_marks'], E, left='', right=''); F.drop(W['context'], E); F.drop(['.' + x for x in FILES], E, left='')
     F.between([Q, off, E], f" sub [{E} {off}] {Q}' by {off};\n"); F.between([Q, off, E], f" rsub {Q}' [{E} {off}] by {off};\n")
-    F.paint(MISSING + MISSING_START, Q, 'orange')
-    word = LOW + UP
-    for k in range(20, 1, -1): F.mark([['[', word] + [word + ' _-'] * k + [']']], 'orange', right=ALNUM_ + '(')
-    for p in sorted(VAGUE, key=len, reverse=True): F.mark([p], 'purple', unless=NOT_VAGUE.get(p, ()))
-    for p in sorted(FILLER, key=len, reverse=True): F.mark([p], 'grey')
+    F.paint(W['missing'] + W['missing_start'], Q, 'orange')
+    letters = ''.join(c for c in word if c.isalpha())
+    for k in range(20, 1, -1): F.mark([['[', letters] + [letters + ' _-'] * k + [']']], 'orange', right=word + '(')
+    for p in sorted(W['vague'], key=len, reverse=True): F.mark([p], 'purple', unless=W['not_vague'].get(p, ()))
+    for p in sorted(W['filler'], key=len, reverse=True): F.mark([p], 'grey')
     # word rules must look past the invisible flags
     F.fea = re.sub(r'(?m)^(lookup m\d+ \{)$', r'\1\n lookupflag IgnoreMarks;', F.fea)
     F.lines(1180, 300); F.save(F.fea)

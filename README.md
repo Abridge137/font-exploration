@@ -1,5 +1,7 @@
 # Fonts that catch mistakes
 
+> This is a fork of [kbdevs/font-exploration](https://github.com/kbdevs/font-exploration) that adds **[Prompt Lint ES](#prompt-lint-es-español)**, a font for prompts written in Spanish. Everything else is the original work.
+
 These fonts read what you type and point out problems: scam links, card typos, dates that don't exist, `{first_name}` left in an email. There's no JavaScript and no server. All of it happens inside the font file.
 
 **[Try them in your browser](https://kbdevs.github.io/font-exploration/)**
@@ -16,6 +18,7 @@ Each of these does several checks in one file.
 | **Shell Mono** | Terminal | Dangerous commands, `chmod` numbers, cron lines, log levels, HTTP errors |
 | **Contract Sans** | Agreements | Risky clauses, unfilled blanks, bad dates |
 | **Prompt Lint** | AI prompts | Vague words, missing context, instructions that contradict each other, filler |
+| **Prompt Lint ES** | AI prompts in Spanish | The same, for Spanish |
 
 ![Shell Mono](images/ShellMono.png)
 
@@ -30,6 +33,21 @@ Purple is vague, orange is missing context, red is two instructions that contrad
 It uses word lists and rules, not a trained model. It knows 14 kinds of contradiction, like short against detailed, so it misses any that aren't on the list. I ran it on 6,000 real prompts from [Dolly](https://huggingface.co/datasets/databricks/databricks-dolly-15k) and [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1) to look for false alarms: none went red and under 1% went orange. I tuned the rules on those same prompts, and that doesn't measure how many bad prompts it catches.
 
 [Blake Anderson](https://x.com/blakeandersonw) suggested it and picked the first three colours.
+
+### Prompt Lint ES (español)
+
+![Prompt Lint ES marcando partes vagas, incompletas y contradictorias de prompts en español](images/PromptLintES.png)
+
+Una fuente que revisa tus prompts en español mientras los escribes. Descarga [`PromptLintES.ttf`](fonts/PromptLintES.ttf) para tu computadora o [`PromptLintES.woff2`](fonts/PromptLintES.woff2) para una web.
+
+- **Morado:** es vago ("que se vea bien", "algún tipo de").
+- **Naranja:** falta contexto ("arregla el bug"). Se apaga cuando agregas más datos en la misma línea.
+- **Rojo:** dos instrucciones se contradicen ("hazlo breve" y "explica todo en detalle").
+- **Gris:** es relleno que puedes quitar.
+
+Está pensada para español neutro, con o sin tildes, y también reconoce variantes regionales, como el voseo ("hazlo", "hacelo"). Usa listas de palabras escritas a mano, no un modelo entrenado. No encontré ningún estudio que valide una lista así para el español, así que tómala como una segunda mirada y no como una regla.
+
+La probé con 3.932 prompts reales en español de [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1) que no usé para ajustar las listas. El naranja apareció en el 0,58% y el rojo en 4 prompts, los 4 por error: hablaban de dos partes distintas del texto, como una respuesta extensa y otra breve. El morado apareció en el 9%. Son conversaciones generales, no de programación, y esto no mide cuántos prompts malos detecta.
 
 ## Fonts with a trained model inside
 
@@ -121,7 +139,7 @@ The models are logistic regression, not neural networks. The weights are rounded
 - They only change how text looks. Copying gives you exactly what you typed.
 - A line break cuts off the context, so text that wraps can be judged in pieces.
 - A green tick in Check Digit means there's no typo. It doesn't mean the card is real.
-- The word lists are in English.
+- The word lists are in English, except in Prompt Lint ES.
 
 ## Build it yourself
 
@@ -133,6 +151,7 @@ python rules.py          # the rule-based fonts
 python learned.py        # builds the two model fonts and prints the accuracy
 python bundles.py        # Inbox Sans, Shell Mono and Contract Sans
 python prompt.py         # Prompt Lint
+python prompt_es.py      # Prompt Lint ES, takes about a minute
 python site.py           # the demo page
 npm install && npx playwright install chromium && npm test
 ```
@@ -146,8 +165,9 @@ The Phish Sense weights are in `models/`. The code that trained the big network 
 | `learned.py` | Training, and turning a model into a font |
 | `models/` | Trained weights for Phish Sense |
 | `bundles.py` | The combined fonts. Start here to make your own mix |
-| `prompt.py` | Prompt Lint |
-| `tests/check.mjs` | Types 252 samples into a browser and checks the colours |
+| `prompt.py` | Prompt Lint. The rules take one set of word lists per language |
+| `prompt_es.py` | The Spanish word lists, and what Spanish needs from the rules |
+| `tests/check.mjs` | Types 302 samples into a browser and checks the colours |
 
 ## Credits
 
