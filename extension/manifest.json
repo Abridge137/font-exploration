@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Prompt Lint ES",
+  "version": "1.0",
+  "content_scripts": [{ "matches": ["https://claude.ai/*"], "css": ["style.css"] }],
+  "web_accessible_resources": [
+    { "resources": ["PromptLintES.woff2"], "matches": ["https://claude.ai/*"] }
+  ]
+}

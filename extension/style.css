@@ -1,0 +1,20 @@
+@font-face {
+  font-family: "Prompt Lint ES";
+  src: url("chrome-extension://__MSG_@@extension_id__/PromptLintES.woff2") format("woff2");
+}
+textarea,
+[contenteditable="true"],
+[contenteditable="true"] :not(code, pre, code *, pre *) {
+  font-family: "Prompt Lint ES", sans-serif !important;
+  font-feature-settings: normal !important;
+  font-variant-ligatures: normal !important;
+  letter-spacing: normal !important;
+}
+/* See-through text also makes the highlights see-through, and stripes show where they overlap. */
+textarea,
+[contenteditable="true"] {
+  color: rgb(from currentcolor r g b / 1) !important;
+}
+[contenteditable="true"] > p {
+  color: inherit !important;
+}

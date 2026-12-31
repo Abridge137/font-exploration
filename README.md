@@ -49,6 +49,17 @@ Está pensada para español neutro, con o sin tildes, y también reconoce varian
 
 La probé con 3.932 prompts reales en español de [OpenAssistant](https://huggingface.co/datasets/OpenAssistant/oasst1) que no usé para ajustar las listas. El naranja apareció en el 0,58% y el rojo en 4 prompts, los 4 por error: hablaban de dos partes distintas del texto, como una respuesta extensa y otra breve. El morado apareció en el 9%. Son conversaciones generales, no de programación, y esto no mide cuántos prompts malos detecta.
 
+#### Usarla en claude.ai
+
+La carpeta [`extension`](extension) aplica la fuente a la caja de texto de claude.ai en Chrome, Edge, Brave y otros navegadores basados en Chromium. No tiene JavaScript, no pide permisos adicionales y no cambia lo que envías: solo cómo se ve.
+
+1. Descarga este repositorio con **Code > Download ZIP** y descomprímelo.
+2. Abre `chrome://extensions` y activa **Modo de desarrollador**.
+3. Elige **Cargar descomprimida** y selecciona la carpeta `extension`. No la muevas ni la borres después: el navegador la lee desde ahí.
+4. Recarga claude.ai y escribe `hazlo breve pero explica todo en detalle`. Debe verse en rojo.
+
+Si usas la fuente en tu propia página, dale al texto un color opaco. Con texto semitransparente aparecen franjas entre las letras resaltadas.
+
 ## Fonts with a trained model inside
 
 **Phish Sense** judges web addresses it has never seen. **Small Print** spots one-sided contract terms, even when they're reworded.
@@ -167,6 +178,7 @@ The Phish Sense weights are in `models/`. The code that trained the big network 
 | `bundles.py` | The combined fonts. Start here to make your own mix |
 | `prompt.py` | Prompt Lint. The rules take one set of word lists per language |
 | `prompt_es.py` | The Spanish word lists, and what Spanish needs from the rules |
+| `extension/` | Browser extension that puts Prompt Lint ES in claude.ai |
 | `tests/check.mjs` | Types 302 samples into a browser and checks the colours |
 
 ## Credits
