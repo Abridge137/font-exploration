@@ -7,6 +7,7 @@ Spanish needs three things English does not:
 
 Write the lists lower case and without accents, but keep the ñ: "año" and "ano" are different words.
 """
+import shutil
 from prompt import *
 
 ACCENTS = dict(a='á', e='é', i='í', o='ó', u='úü')
@@ -17,6 +18,21 @@ class PromptES(Prompt):
     chars, word = CHARS + list(EXTRA + '¿¡«»'), ALNUM_ + EXTRA
 
     def sets(self, phrase): return [s + ''.join(x + x.upper() for x in ACCENTS.get(s[0], '')) for s in super().sets(phrase)]
+
+    def save(self, features):
+        """Join neighbouring highlights: without this, thin lines show between letters, most of all in dark mode.
+
+        Each background reaches under the next letter, but only when that letter is highlighted too, so it never covers a comma.
+        """
+        for t in self.tones:
+            bg, ink = TONE[t]
+            if not bg: continue
+            plain = [f'{self.g(c)}.{t}' for c in self.chars]
+            for c in self.chars:
+                g = self.g(c); w = self.width(g); drawn = [(g, ink)] if c != ' ' else []
+                self.color(f'{g}.{t}.joined', w, [(rect(-1, -215, w + 91, 1130), bg)] + drawn, plain=[x[0] for x in drawn])
+            features += f"lookup join_{t} {{\n lookupflag IgnoreMarks;\n sub {cls(plain)}' {cls(plain)} by {cls(p + '.joined' for p in plain)};\n}} join_{t};\n"
+        super().save(features)
 
     def drop(self, phrases, flag, unless=(), left=None, right=None):
         """Like the English one, but words that cancel a phrase from the left are checked once per flag, not once per phrase.
@@ -103,4 +119,7 @@ SPANISH = dict(
     either=EITHER, missing=MISSING, missing_start=MISSING_START, not_missing=NOT_MISSING, context=CONTEXT, context_marks=[':', '"', '«', '`', '://', '@'])
 
 
-if __name__ == '__main__': prompt(PromptES('Prompt Lint ES'), SPANISH); print('built prompt_es')
+if __name__ == '__main__':
+    prompt(PromptES('Prompt Lint ES'), SPANISH)
+    shutil.copy('fonts/PromptLintES.woff2', 'extension/')  # the browser extension carries its own copy
+    print('built prompt_es')
